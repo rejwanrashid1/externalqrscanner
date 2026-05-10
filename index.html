@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>শিক্ষার্থী খুঁজুন</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#eef3f8;color:#0f172a}
+    body{display:flex;justify-content:center;align-items:stretch}
+    .app{width:min(480px,100%);min-height:100vh;background:#f8fafc;box-shadow:0 0 0 1px rgba(15,23,42,.06)}
+    .header{background:#001451;color:#fff;padding:16px 54px 18px;text-align:center;position:relative}
+    .header h1{margin:0;font-size:22px;font-weight:950;letter-spacing:.2px}
+    .close-btn{position:absolute;right:12px;top:12px;width:40px;height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.13);color:#fff;font-size:20px;font-weight:950;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+    .close-btn:active{transform:scale(.96)}
+    .body{padding:14px}
+    .search-card{background:#fff;border:1px solid #dbe4ef;border-radius:22px;padding:13px;box-shadow:0 12px 26px rgba(15,23,42,.06);margin-bottom:12px}
+    .search-label{font-size:14px;font-weight:950;color:#0f172a;margin:0 0 8px;display:block}
+    .search-row{display:flex;gap:8px;align-items:center}
+    .search-input{flex:1;height:52px;border:1px solid #cbd5e1;border-radius:999px;padding:0 16px;font-size:16px;outline:none;background:#fff;color:#0f172a}
+    .search-input:focus{border-color:#10b981;box-shadow:0 0 0 4px rgba(16,185,129,.14)}
+    .send-btn{width:52px;height:52px;border:0;border-radius:999px;background:#0f9f72;color:#fff;font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(15,159,114,.25)}
+    .scanner-card{background:#fff;border:1px solid #dbe4ef;border-radius:24px;overflow:hidden;min-height:390px;position:relative;box-shadow:0 14px 30px rgba(15,23,42,.07)}
+    .scanner-top{padding:12px;background:#fff;border-bottom:1px solid #edf2f7;display:flex;gap:8px;align-items:center;justify-content:center}
+    .camera-btn{border:0;border-radius:999px;min-height:50px;padding:0 18px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:15px;font-weight:950;box-shadow:0 12px 24px rgba(5,150,105,.25)}
+    .camera-btn.stop{background:#ef4444;box-shadow:0 12px 24px rgba(239,68,68,.18)}
+    .camera-box{position:relative;min-height:320px;background:#020617;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    #video{display:none;width:100%;height:360px;object-fit:cover;background:#020617}
+    #scanCanvas{display:none}
+    .empty{padding:34px 22px;text-align:center;color:#94a3b8}
+    .empty .icon{font-size:42px;margin-bottom:8px}
+    .empty b{color:#64748b;font-size:16px}
+    .frame{display:none;position:absolute;left:50%;top:50%;width:238px;height:238px;transform:translate(-50%,-50%);border:4px solid rgba(16,185,129,.95);border-radius:26px;box-shadow:0 0 0 999px rgba(2,6,23,.34);pointer-events:none}
+    .frame:before,.frame:after{content:"";position:absolute;width:42px;height:42px;border-color:#fff;border-style:solid}
+    .frame:before{left:-5px;top:-5px;border-width:5px 0 0 5px;border-top-left-radius:22px}
+    .frame:after{right:-5px;bottom:-5px;border-width:0 5px 5px 0;border-bottom-right-radius:22px}
+    .pill{display:none;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(15,23,42,.85);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:900;white-space:nowrap}
+    .msg{margin-top:12px;font-size:14px;line-height:1.5}
+    .alert{border-radius:16px;padding:11px 13px;background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe}
+    .ok{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+    .warn{background:#fffbeb;color:#92400e;border-color:#fde68a}
+    .bad{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+    .spinner{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:480px){.body{padding:12px}.header h1{font-size:21px}.scanner-card{min-height:380px}#video{height:350px}.frame{width:225px;height:225px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <button id="closeScannerBtn" class="close-btn" type="button" aria-label="Close">×</button>
+      <h1>শিক্ষার্থী খুঁজুন</h1>
+    </header>
+
+    <section class="body">
+      <div class="search-card">
+        <label class="search-label">শিক্ষার্থীর নাম / আইডি / QR value</label>
+        <div class="search-row">
+          <input id="manualValue" class="search-input" placeholder="এখানে লিখুন..." autocomplete="off">
+          <button id="sendManualBtn" class="send-btn" type="button">🔎</button>
+        </div>
+      </div>
+
+      <div class="scanner-card">
+        <div class="scanner-top">
+          <button id="startBtn" class="camera-btn" type="button">📷 ক্যামেরা চালু করুন</button>
+          <button id="stopBtn" class="camera-btn stop" type="button" style="display:none">বন্ধ করুন</button>
+        </div>
+        <div class="camera-box">
+          <video id="video" playsinline muted></video>
+          <canvas id="scanCanvas"></canvas>
+          <div id="emptyState" class="empty"><div class="icon">▣</div><b>Camera ready</b><br><small>QR code scan করতে camera চালু করুন</small></div>
+          <div id="scanFrame" class="frame"></div>
+          <div id="scanPill" class="pill">QR code ফ্রেমের ভিতরে ধরুন</div>
+        </div>
+      </div>
+
+      <div id="msg" class="msg"><div class="alert">প্রথমে <b>Camera চালু করুন</b> চাপুন। Permission চাইলে <b>Allow</b> দিন। QR পেলে details page automatically open হবে।</div></div>
+    </section>
+  </main>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('scanCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const msg = document.getElementById('msg');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const manualValue = document.getElementById('manualValue');
+    const sendManualBtn = document.getElementById('sendManualBtn');
+    const emptyState = document.getElementById('emptyState');
+    const scanFrame = document.getElementById('scanFrame');
+    const scanPill = document.getElementById('scanPill');
+
+    let stream = null;
+    let detector = null;
+    let running = false;
+    let animationId = 0;
+    let lastScanAt = 0;
+    let jsQrLoadPromise = null;
+    let alreadySent = false;
+
+    function escapeHtml(s){
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function show(type, text){
+      const cls = type === 'ok' ? 'ok' : type === 'warn' ? 'warn' : type === 'bad' ? 'bad' : '';
+      msg.innerHTML = '<div class="alert ' + cls + '">' + text + '</div>';
+    }
+
+    function getParam(name){
+      try { return new URL(window.location.href).searchParams.get(name) || ''; } catch(e) { return ''; }
+    }
+
+    function buildReturnUrl(value){
+      const returnUrl = String(getParam('returnUrl') || '').trim();
+      if (!returnUrl) return '';
+      try {
+        const u = new URL(returnUrl);
+        u.hash = 'smgtqr=' + encodeURIComponent(value);
+        return u.toString();
+      } catch(e) {
+        return returnUrl.split('#')[0] + '#smgtqr=' + encodeURIComponent(value);
+      }
+    }
+
+    async function sendResult(value){
+      value = String(value || '').trim();
+      if (!value || alreadySent) return;
+      alreadySent = true;
+      manualValue.value = value;
+      show('ok','<span class="spinner"></span>QR পাওয়া গেছে। অপেক্ষা করুন, আগের page-এ details খোলা হচ্ছে...');
+      try { await stopCamera(); } catch(e) {}
+
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage({ type:'SMGT_QR_SCAN_RESULT', value:value }, '*');
+          try { window.opener.focus(); } catch(e) {}
+          setTimeout(() => { try { window.close(); } catch(e) {} }, 900);
+          setTimeout(() => {
+            if (!window.closed) {
+              show('ok','QR পাঠানো হয়েছে। আগের tab-এ ফিরে details দেখুন। চাইলে উপরের × দিয়ে এই scanner বন্ধ করুন।');
+            }
+          }, 1400);
+          return;
+        }
+      } catch(e) {}
+
+      const returnUrl = buildReturnUrl(value);
+      if (returnUrl) {
+        setTimeout(() => { window.location.replace(returnUrl); }, 800);
+      } else {
+        alreadySent = false;
+        show('warn','QR পাওয়া গেছে: <b>' + escapeHtml(value) + '</b><br>Main app পাওয়া যায়নি। এই value main app search box-এ লিখুন।');
+      }
+    }
+
+    function makeDetector(){
+      if (!('BarcodeDetector' in window)) return null;
+      try { return new BarcodeDetector({ formats: ['qr_code'] }); } catch(e) {
+        try { return new BarcodeDetector(); } catch(err) { return null; }
+      }
+    }
+
+    function loadScript(url){
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = url;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureJsQR(){
+      if (window.jsQR) return true;
+      if (!jsQrLoadPromise) {
+        jsQrLoadPromise = (async () => {
+          const urls = [
+            'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js',
+            'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js'
+          ];
+          for (const u of urls) {
+            try { await loadScript(u); if (window.jsQR) return true; } catch(e) {}
+          }
+          return false;
+        })();
+      }
+      return jsQrLoadPromise;
+    }
+
+    async function decodeCanvas(){
+      if (!canvas.width || !canvas.height) return '';
+      if (detector) {
+        try {
+          const codes = await detector.detect(canvas);
+          if (codes && codes.length) return String(codes[0].rawValue || '').trim();
+        } catch(e) {}
+      }
+      if (window.jsQR || await ensureJsQR()) {
+        try {
+          const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = window.jsQR(data.data, data.width, data.height, { inversionAttempts: 'attemptBoth' });
+          if (code && code.data) return String(code.data || '').trim();
+        } catch(e) {}
+      }
+      return '';
+    }
+
+    function drawVideoFrame(){
+      const w = video.videoWidth || 0;
+      const h = video.videoHeight || 0;
+      if (!w || !h) return false;
+      const scale = Math.min(1, 900 / w);
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return true;
+    }
+
+    async function scanLoop(){
+      if (!running || alreadySent) return;
+      animationId = requestAnimationFrame(scanLoop);
+      const now = Date.now();
+      if (now - lastScanAt < 230) return;
+      lastScanAt = now;
+      if (!drawVideoFrame()) return;
+      const value = await decodeCanvas();
+      if (value) sendResult(value);
+    }
+
+    async function startCamera(){
+      if (running || alreadySent) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        show('bad','এই browser camera support করছে না। Chrome/Safari updated browser ব্যবহার করুন।');
+        return;
+      }
+      detector = makeDetector();
+      show('', 'Camera permission popup এ <b>Allow</b> দিন...');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        video.srcObject = stream;
+        await video.play();
+        running = true;
+        startBtn.style.display = 'none';
+        stopBtn.style.display = 'inline-block';
+        video.style.display = 'block';
+        emptyState.style.display = 'none';
+        scanFrame.style.display = 'block';
+        scanPill.style.display = 'block';
+        if (!detector) ensureJsQR();
+        show('ok','Camera চালু হয়েছে। QR code ফ্রেমের ভিতরে ধরুন।');
+        scanLoop();
+      } catch(e) {
+        running = false;
+        const name = e && e.name ? e.name : '';
+        let text = 'Camera চালু হয়নি। ';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') text += 'Camera permission পাওয়া যায়নি। যদি popup না আসে, এই scanner site-এর Camera permission Allow করুন, তারপর Camera চালু করুন আবার চাপুন।';
+        else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') text += 'Camera পাওয়া যায়নি।';
+        else if (location.protocol !== 'https:' && location.hostname !== 'localhost') text += 'Camera চালাতে HTTPS link দরকার।';
+        else text += escapeHtml(e && e.message ? e.message : e);
+        show('bad', text);
+      }
+    }
+
+    async function stopCamera(){
+      running = false;
+      if (animationId) cancelAnimationFrame(animationId);
+      animationId = 0;
+      try { video.pause(); } catch(e) {}
+      try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch(e) {}
+      stream = null;
+      video.srcObject = null;
+      video.style.display = 'none';
+      emptyState.style.display = 'block';
+      scanFrame.style.display = 'none';
+      scanPill.style.display = 'none';
+      startBtn.style.display = 'inline-block';
+      stopBtn.style.display = 'none';
+    }
+
+    async function closeScannerPage(){
+      try { await stopCamera(); } catch(e) {}
+      try { window.close(); } catch(e) {}
+      setTimeout(function(){
+        try {
+          if (window.opener && !window.opener.closed) {
+            window.opener.focus();
+            return;
+          }
+        } catch(e) {}
+        show('warn','Browser এই tab auto close করতে দিচ্ছে না। Mobile back button চাপুন অথবা tab manually close করুন।');
+      }, 250);
+    }
+
+    startBtn.addEventListener('click', startCamera);
+    stopBtn.addEventListener('click', stopCamera);
+    sendManualBtn.addEventListener('click', () => sendResult(manualValue.value));
+    manualValue.addEventListener('keydown', ev => { if (ev.key === 'Enter') sendResult(manualValue.value); });
+    document.getElementById('closeScannerBtn').addEventListener('click', closeScannerPage);
+    window.addEventListener('beforeunload', () => { try { stopCamera(); } catch(e){} });
+
+    // Camera must start only from the user's direct tap on this external page.
+    // This avoids mobile browser permission blocking after automatic redirects.
+  </script>
+</body>
+</html>
